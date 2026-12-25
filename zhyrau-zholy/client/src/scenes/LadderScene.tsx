@@ -19,6 +19,7 @@ export function LadderScene({ fontsReady }: { fontsReady: boolean }) {
   const mats = useRef<THREE.MeshStandardMaterial[]>([]);
   const labels = useRef<THREE.SpriteMaterial[]>([]);
   const orb = useRef<THREE.Group>(null!);
+  const ball = useRef<THREE.Group>(null!);
   const orbLight = useRef<THREE.PointLight>(null!);
   const glow = useMemo(() => glowTexture('rgba(255,240,210,1)', 'rgba(232,176,75,0)'), []);
   const steps = useMemo(() => Array.from({ length: LADDER_STEPS }, (_, k) => ({ p: stepPos(k), c: stepColor(k), a: k * 0.62 + 0.9 })), []);
@@ -41,7 +42,10 @@ export function LadderScene({ fontsReady }: { fontsReady: boolean }) {
     orb.current.position.lerp(target.setY(target.y + 0.7), 1 - Math.exp(-dt * 5));
     const k = THREE.MathUtils.clamp(Math.round(lvl), 0, LADDER_STEPS - 1);
     orbLight.current.color.copy(steps[k].c);
-    orb.current.visible = world.s > 2.3 && world.s < 4.2;
+    const on = world.s > 2.3 && world.s < 4.2;
+    ball.current.visible = on;
+    // жарық visible арқылы сөндірілмейді: шам саны өзгерсе, three.js барлық шейдерді қайта жинайды
+    orbLight.current.intensity = on ? 14 : 0;
   });
 
   return (
@@ -77,6 +81,7 @@ export function LadderScene({ fontsReady }: { fontsReady: boolean }) {
         </group>
       ))}
       <group ref={orb}>
+        <group ref={ball}>
         <mesh>
           <sphereGeometry args={[0.09, 24, 16]} />
           <meshBasicMaterial color={[4, 3.4, 2.4]} />
@@ -84,7 +89,8 @@ export function LadderScene({ fontsReady }: { fontsReady: boolean }) {
         <sprite scale={[1.7, 1.7, 1]}>
           <spriteMaterial map={glow} transparent depthWrite={false} blending={THREE.AdditiveBlending} opacity={0.55} />
         </sprite>
-        <pointLight ref={orbLight} intensity={14} distance={11} />
+        </group>
+        <pointLight ref={orbLight} intensity={0} distance={11} />
       </group>
     </group>
   );
